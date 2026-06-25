@@ -7,10 +7,10 @@ keytaoApiKey		用户的 KeyTao API Key。默认为 kt_xxxxxxxxxxxxxxxxxxxxxxxxxx
 useProxy			代理开关。true 为开，null 或 false 为关
 proxy				代理服务器地址。默认为 null。
 isDebug				调试模式（详细的运行记录）开关。默认为 true。
-lastKeytaoTaskId	上次成功更新键道6码表时，对应的KeyTao服务器任务id。null 表示上次未成功更新
-lastKeytaoTaskDate	上次成功更新键道6码表时，对应的KeyTao服务器任务完成时间。null表示未知
+lastKeytaoTask      {id=上次成功更新键道6码表时对应的KeyTao服务器任务id, datetime=对象的服务器任务完成时间}。null表示初次运行
 keytaoUrl			KeyTao服务器地址。默认为 https://keytao.rea.ink
-
+releasesUrl			主程序更新记录地址。默认为 https://releases.input.press
+windiktVersion		windikt 版本号。
 参见 doc://library-guide/std/fsys/config.html
 */
 
@@ -20,11 +20,8 @@ if (!config.xxxkUserDataDir) config.xxxkUserDataDir="..";
 if (!config.keytaoApiKey) config.keytaoApiKey="kt_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
 if (config.isDebug==null) config.isDebug=true;
 if (!config.keytaoUrl) config.keytaoUrl="https://keytao.rea.ink";
-
-/** 不需要序列化的配置名字前请添加下划线
-namespace config {
-	__appName = "windikt";
-}**/
+if (!config.releasesUrl) config.releasesUrl="https://releases.input.press";
+config.windiktVersion="v0.0.3";
 
 /**intellisense(config)
 __appName = 应用程序名

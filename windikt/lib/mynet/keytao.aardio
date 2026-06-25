@@ -1,0 +1,98 @@
+﻿//keytao 访问KeyTao服务器
+
+import mynet;
+import JSON;
+import table;
+
+namespace mynet.keytao;
+
+/* 成功返回 {id,datetime}（datetime可能为null），失败返回 null */
+getLatestTaskInfo = function(logger) {
+	..mynet.setProxy();
+	var url = ..config.keytaoUrl;
+	var api = "/api/sync-to-github/tasks?page=1&pageSize=10";
+	var json = ..mynet.getJson(url, api, logger);
+	//var json = ..string.load("%Desktop%\LatestTaskInfo.json");
+	//..string.save("%Desktop%\LatestTaskInfo.json", json);
+	if (!json) return null;
+	/** json 形如 {
+		"tasks": [
+			{
+    			"id": "b90a3a2e-9d72-4fe6-89ae-8d5581373d24",
+    			"completedAt": "2026-04-09T14:31:53.550Z",
+    			"status": "Completed",
+				...
+			},
+			...
+		]
+	}
+	**/
+	var tb = ..JSON.tryParse(json);
+	if (!tb) {
+		if (..config.isDebug) logger.print("⚠️ 解析数据失败。可能是服务器的响应结构发生变化。");
+		return null;
+	}
+	var latestTask = (function(){
+		for(i=1;10;1){
+			var path = ..string.concat("tasks[", i, "].id");
+			var id, task = ..table.get(path, tb);
+			if (id and task.status=="Completed") return task;
+		}
+	})();
+	if (!latestTask) {
+		if (..config.isDebug) logger.print("⚠️ 验证数据失败。可能是服务器的响应结构发生变化，或者服务器产生了过多的失败任务。");
+		return null;
+	} else {
+		return {id=latestTask.id, datetime=latestTask.completedAt};
+	}
+}
+
+/* 返回 countAll（可能为null）, countOf={Supplement=254;CSS=630;CSSSingle=608;Symbol=50;Link=17;Single=17722;Phrase=121545;English=131}（可能为{}） */
+getLatestDictInfo = function(logger){
+	..mynet.setProxy();
+	var url = ..config.keytaoUrl;
+	var api = "/api/phrases";
+	var json = ..mynet.getJson(url, api, logger);
+	//var json = ..string.load("%Desktop%\LatestTaskDict.json");
+	//..string.save("%Desktop%\LatestTaskDict.json", json);
+	/** json 形如 {
+		phrasesByType={Supplement=254;CSS=630;CSSSingle=608;Symbol=50;Link=17;Single=17722;Phrase=121545;English=131}; 
+		total=140957 
+	}
+	**/
+	if (!json) {
+		return null, {};
+	}
+	var tb = ..JSON.tryParse(json);
+	var countAll = ..table.get("total", tb);
+	var countOf = ..table.get("phrasesByType", tb);
+	if (!countAll or type(countOf)!=="table") {
+		if (..config.isDebug) logger.print("⚠️ 验证数据结构失败。可能是服务器响应结构发生变化。");
+	}
+	return countAll, countOf:{}; 
+}
+
+/** 成功返回 jsonPath（因数据太大，直接返回（不管是通过 thread.set，thread.var 还是 thread.table 传递）可能会导致主线程获得 null），对应的 json 形如
+	{  phrases: [
+		{	"word": "；",
+            "code": ";",
+            "type": "Symbol",
+            "weight": 10
+        },
+        { ... },
+        ...
+      ],
+      total: 140957
+    }
+	失败返回 null, errMsg
+**/
+getLastestTaskData = function(totalSize=12686130, logger){
+	..mynet.setProxy();
+	var url = ..config.keytaoUrl;
+	var apiKey = ..config.keytaoApiKey;
+	var api = "/api/v1/phrases/all";
+	var header = "X-API-Key: "++apiKey;
+	var jsonPath = ..mynet.getLargeJson(url, api, header, totalSize, logger);
+	//var jsonPath = "%Desktop%\LastestTaskData.json";
+	return jsonPath; 
+}

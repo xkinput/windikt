@@ -1,0 +1,48 @@
+﻿//releases 获取Github仓库Releases信息
+
+import mynet;
+import JSON;
+import table;
+
+namespace mynet.releases;
+
+/* 成功返回 {version=版本号, datetime=更新时间, body=更新说明}，失败返回 null */
+getLatestRelease = function(repo="xxxk", logger) {
+	..mynet.setProxy();
+	var url = ..config.releasesUrl;
+	var api = ..string.concat("/", repo, ".json");
+	var json = ..mynet.getJson(url, api, logger);
+	//var json = ..string.load("%Desktop%\xxxk.json");
+	//..string.save("%Desktop%\xxxk.json", json);
+	if (!json) return null;
+	/** json 形如
+[
+  {
+    "tag_name": "v2.1.0",
+    "name": "v2.1.0.3",
+    "draft": false,
+    "prerelease": false,
+    "updated_at": "2026-05-16T13:51:17Z",
+    "body": "v2.1.0.3：相关链接由 xxxk-help 迁移至 xxxk-docs。\r\nv2.1.0.2：初始默认方案由拼音改为键道。\r\nv2.1.0.1：修复 Windows 版安装包未内置 windikt.exe 的问题。\r\n\r\n---\r\n\r\n*更新之更新。*\r\n\r\n* perf: 更新 Windows 版和 Android 版主程序至 [20260502 测试版](https://yong.dgod.net/read.php?tid=2)。\r\n* feat: 在 Windows 版安装包中加入 windikt，现在可以通过**右击输入法状态条 🞂 更新**来升级程序或更新键道码表了。\r\n* fix: Android 版现在可以通过**图形设置界面 🞂 服务 🞂 更新**来升级主程序而不会导致皮肤丢失了。\r\n* dict: 更新键道方案码表，与 [RIME 键道](https://github.com/xkinput/KeyTao/commit/3ca5af88a4d88a938dd18661a15375fb88c64522)同步（20260430）。\r\n* dict: “在线码表”表述调整为“反馈码表修改建议”（Windows 版的菜单 menu.ini 同步修改）。\r\n* dict: 假名（Kana）由 or 改为 ok 触发；日期时间（time）由 oo 改为 ot 触发。\r\n* chore: 调整 xxxk.bat 编译逻辑，将码表等主要数据从 assets 转移至 assets/.yong（version.txt 和 yong.ini 仍留在 assets）、皮肤文件从 assets/www 转移至 assets/.yong/android、默认不打包 english.txt 以节约内存。\r\n* docs: 修订文档有关内容。"
+  },
+  ...
+]
+	**/
+	var tb = ..JSON.tryParse(json);
+	if (!tb) {
+		if (..config.isDebug) logger.print("⚠️ 解析数据失败。可能是服务器的响应结构发生变化。");
+		return null;
+	}
+	var latestRelease = (function(){
+		for(i=1;10;1){
+			if (!tb[i]) break;
+			if (tb[i].name and !tb[i].draft) return tb[i]; 
+		}
+	})();
+	if (!latestRelease) {
+		if (..config.isDebug) logger.print("⚠️ 验证数据失败。可能是服务器的响应结构发生变化，或者服务器产生了过多的草稿任务。");
+		return null;
+	} else {
+		return {version=latestRelease.name, datetime=latestRelease.updated_at, body=latestRelease.body};
+	}
+}

@@ -1,0 +1,68 @@
+﻿import inet.http;
+import config;
+import string;
+import string.builder;
+import time;
+if (_STUDIO_INVOKED) {
+	import console;
+	console.open();
+}
+
+namespace mynet;
+
+/* 根据配置文件，设定 inet.http 创建的实例的代理 */
+setProxy = function(){ 
+	var protocolHeader, userAndPwd, hostAndPort = ..string.match(..config.proxy:"", "^(<https?>|<socks5?>\://)(<[^\@^\:]+\:[^\@^\:]+\@>?)(<[^\:]+?><\:\d+>?)$");
+	if (!protocolHeader) {
+		..inet.setProxy(false);
+		return false; 
+	} else{
+		..inet.setProxy( ..string.concat(protocolHeader, hostAndPort) );
+	}
+	var user, pwd = ..string.match(userAndPwd, "^(.+?)\:(.+?)\@$");
+	if (user and ..string.len(user)>0) ..inet.setProxyAuth(user, pwd);
+	return true; 
+}
+
+
+getJson = function(url, api, logger){
+	setProxy();
+	var http = ..inet.http();
+	var json, errMsg, errCode = http.get(..inet.url.joinpath(url,api));
+	if (errMsg) {
+		if (..config.isDebug) logger.appendText("⚠️ 访问 API 失败。可能是网络问题，或者 API 已改变。附加错误信息：", errMsg, '\r\n');
+		http.close();
+		return null; 
+	}
+	http.close();
+	return json; 
+}
+
+getLargeJson = function(url, api, header, totalSize, logger){
+	setProxy();
+	var http = ..inet.http();
+	logger.appendText("已下载：");
+	var buffer = ..string.builder(); // 高频拼接大量文本，性能比普通 string 强
+	var tick = ..time.tick();
+	http.onReceive = function(str, size, contentLength){ // str 为本次接收的数据块，size 为本次接收的数据块大小，contentLength 为目标文件总大小（需要服务器提供 Content-Length，这里并没有，得靠前面估算）
+    	buffer.append(str);
+    	if ( ..time.tick()-tick < 500 ) return ; // 设置更新文本框的时间间隔，避免闪烁
+    	logger.selectLine(-1, ..string.format("已下载 %d 字节，约 %4.2f %%", buffer.size(), buffer.size()*100/totalSize) );
+    	tick = ..time.tick();
+	}
+	var ok,errMsg = http.get(..inet.url.joinpath(url,api), header); // 如果使用了 onReceive，则 http.get 的第一个返回值是 true 或者 null。http.get 是同步阻塞函数，会等待下载完毕。
+	http.close();
+	if (errMsg) {
+		if (..config.isDebug) logger.appendText("⚠️ 访问 API 失败。可能是网络问题，或者 API 已改变。附加错误信息：", errMsg, '\r\n');
+		return null; 
+	}
+	var json = tostring(buffer);
+	logger.selectLine(-1, ..string.format('下载完成，共 %d 字节。\r\n', #json) );
+	var jsonPath = ..io.tmpname("windikt");
+	if (..string.save(jsonPath, json)) {
+		return jsonPath; 
+	} else{
+		if (..config.isDebug) logger.print("⚠️ 保存数据失败。可能是硬盘空间不足，或者软件没有系统临时文件夹访问权限。");
+		return null; 
+	}
+}
