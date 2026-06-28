@@ -13,6 +13,7 @@ richedit={cls="richedit";left=16;top=88;right=520;bottom=384;db=1;dl=1;dr=1;dt=1
 /*}}*/
 
 import config; // config = config.load();
+import win.reg;
 import win.ui.minmax;
 if (_STUDIO_INVOKED) import console;
 
@@ -188,7 +189,6 @@ mainForm.btnQuit.oncommand = function(id,event){
 /* 返回两个值：①serverXxxkRelease 或 null, ②serverWindiktRelease 或 null*/
 var trdCheckAppUpdate = function(logger){
 	import mynet.releases;
-	import win.reg;
 	if (_STUDIO_INVOKED) {
 		import console;
 		console.open();
@@ -223,7 +223,7 @@ mainForm.btnCheckApp.oncommand = function(id,event){
 			if (version) return {version=version, date=date}; 
 		}
 		
-		var reg = win.reg("HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Uninstall\xxxk");
+		var reg = win.reg("HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Uninstall\xxxk", true);
 		var version,date = reg.queryValue("DisplayVersion"), reg.queryValue("VersionDate");
 		if (version) return {version="v"++version, date=date};
 	})();
