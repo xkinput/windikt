@@ -6,6 +6,7 @@ import table;
 import config;
 import io;
 import fsys;
+import string.builder;
 if (_STUDIO_INVOKED) {
 	import console;
 	console.open();
@@ -14,7 +15,7 @@ namespace dict;
 
 /* 成功返回 path，失败返回 null */
 tableToFile = function(tb, path){
-	var path = path : ..io.tmpname("windikt");
+	const path = path : ..io.tmpname("windikt");
 	if (..string.save(path, ..JSON.stringify(tb,true))) {
 		return path; 
 	} else{
@@ -25,7 +26,7 @@ tableToFile = function(tb, path){
 
 /* 成功返回 true，失败返回 null */
 verify = function(jsonPath, countAll, logger){
-	var tb = ..JSON.tryParse(..string.load(jsonPath));
+	const tb = ..JSON.tryParse(..string.load(jsonPath));
 	if (!tb or !..table.get("phrases[].word",tb) or !..table.get("phrases[].code",tb) or !..table.get("phrases[].type",tb)) {
 		logger.print("⚠️ 词库格式校验失败！");
 		return null; 
@@ -37,12 +38,12 @@ verify = function(jsonPath, countAll, logger){
 	return true;
 }
 
-/* 返回形如 {Supplement=null;CSS="C:\xxx.txt";Single="C:\xxx.txt";Phrase="C:\xxx.txt"} 或 null */
+/* 返回形如 {Supplement=null;CSS="C:\xxx.txt";Single="C:\xxx.txt";Phrase="C:\xxx.txt"} 或 null。*/
 classify = function(jsonPath, countOf, logger){
-	var tb = ..JSON.tryParse(..string.load(jsonPath));
+	const tb = ..JSON.tryParse(..string.load(jsonPath));
 	var recordsOf = {Supplement={};CSS={};Single={};Phrase={}};
 	for(i=1;#tb.phrases;1){
-		var record = tb.phrases[i];
+		const record = tb.phrases[i];
 		if (recordsOf[record.type]) {
 			if (!record.word or !record.code) {
 				logger.printf("⚠️ 词库（%s）存在错误格式的词条！", record.type);
@@ -73,27 +74,34 @@ order = function(jsonPath){
 
 /* 成功返回 jsonPath，失败返回 null */
 rimeToYong = function(jsonPath, logger){
-	var tb = ..JSON.tryParse(..string.load(jsonPath)); // tb 形如 { {word="词1"; code="ck"; weight=10};  {word="词2"; code="co"; weight=10} }
-	var file = ..io.file(jsonPath, "w+"); // 文本模式（t或者省略）下，读入一行时会移除回车符 \r，即每行统一由 \n 结尾；写入一行时会自动补回车符，即 \n 变成 \r\n
+	const tb = ..JSON.tryParse(..string.load(jsonPath)); // tb 形如 { {word="词1"; code="ck"; weight=10};  {word="词2"; code="co"; weight=10} }
+	var buffer = ..string.builder(); // 高频拼接大量文本，通过 tostring 转回普通字符串
+	..table.map(tb, lambda(item) (item.code and item.word) ? buffer.appendf('%s %s\n', item.code, item.word) );
+	
+	const file = ..io.file(jsonPath, "w+"); // file 读入文件的 \r\n 到 aardio 时会移除行末回车符 \r；file.write 写入 \n 到文件时会自动补回车符变成 \r\n（string.load 和 string.save 则不会修改）。
 	if (!file) {
 		if (..config.isDebug) logger.print("⚠️ 保存数据失败。临时文件可能正被占用。");
 		return null; 
 	}
-	for(i=1;#tb;1){
-		var ok,errMsg,errCode = file.write(tb[i].code, " ", tb[i].word, '\n');
-		if (!ok) {
-			if (..config.isDebug) logger.printf("⚠️ 保存数据失败。附加错误信息：%s", errMsg);
-			file.close();
-			return null; 
-		}
+	const ok,errMsg,errCode = file.write(tostring(buffer));
+	if (!ok) {
+		if (..config.isDebug) logger.printf("⚠️ 保存数据失败。附加错误信息：%s", errMsg);
+		file.close();
+		return null; 
+	} else{
+		file.close();
+		return jsonPath;
 	}
-	file.close();
-	return jsonPath; 
 }
 
 /* 成功返回 dictPaths, 失败返回 null */
+/** Single（单字）对应 keytao.single.dict.yaml 和 xkjd6_arg.txt；
+Phrase（词组）对应 keytao.phrase.dict.yaml 和 xkjd6_ci.txt;
+Supplement（简码）对应 keytao.supplement.dict.yaml 和 xkjd6_jm.txt;
+CSS（630简码）对应 keytao.css.dict.yaml 和 xkjd6_jm.txt;
+**/
 generateXkjd6Dict = function(jsonPaths, argHeader, logger){
-	var dictPaths = {["xkjd6_arg.txt"]=..io.tmpname("windikt"), ["xkjd6_dict_ci.txt"]=..io.tmpname("windikt"), ["xkjd6_dict_jm.txt"]=..io.tmpname("windikt")};
+	const dictPaths = {["xkjd6_arg.txt"]=..io.tmpname("windikt"), ["xkjd6_dict_ci.txt"]=..io.tmpname("windikt"), ["xkjd6_dict_jm.txt"]=..io.tmpname("windikt")};
 	
 	var ok,errMsg = ..string.save(dictPaths["xkjd6_arg.txt"], ..string.fromto(argHeader++..string.load(jsonPaths.Single), , 54936));
 	if (!ok) {
@@ -119,9 +127,9 @@ generateXkjd6Dict = function(jsonPaths, argHeader, logger){
 /* 成功返回 true */
 replaceXkjd6Dict = function(dictPaths, xkjd6Dir, logger){
 	
-	var clearBackups = function(){
+	const clearBackups = function(){
 		for(filename,tmpPath in dictPaths){
-			var targetPath = ..io.joinpath(xkjd6Dir, "windikt.bak", filename);
+			const targetPath = ..io.joinpath(xkjd6Dir, "windikt.bak", filename);
 			if (..io.exist(targetPath) and !..io.remove(targetPath)) {
 				logger.printf("⚠️ 清理备份文件 %s 失败。", filename);
 				return null; 
@@ -130,11 +138,11 @@ replaceXkjd6Dict = function(dictPaths, xkjd6Dir, logger){
 		return true; 
 	}
 	
-	var backup = function(reverse=false){
+	const backup = function(reverse=false){
 		..io.createDir(xkjd6Dir, "windikt.bak");
 		for(filename,tmpPath in dictPaths){
-			var sourcePath = ..io.joinpath(xkjd6Dir, filename);
-			var targetPath = ..io.joinpath(xkjd6Dir, "windikt.bak", filename);
+			const sourcePath = ..io.joinpath(xkjd6Dir, filename);
+			const targetPath = ..io.joinpath(xkjd6Dir, "windikt.bak", filename);
 			if (reverse) targetPath,sourcePath = sourcePath,targetPath;
 			if (!..fsys.move(sourcePath, targetPath) and !reverse) {
 				logger.printf("⚠️ 备份文件 %s 失败，错误代码：fsys.opError=%s", filename, ..fsys.opError);
@@ -145,10 +153,10 @@ replaceXkjd6Dict = function(dictPaths, xkjd6Dir, logger){
 		return true; 
 	}
 	
-	var move = function(reverse=false){
+	const move = function(reverse=false){
 		for(filename,tmpPath in dictPaths){
-			var sourcePath = tmpPath;
-			var targetPath = ..io.joinpath(xkjd6Dir, filename);
+			const sourcePath = tmpPath;
+			const targetPath = ..io.joinpath(xkjd6Dir, filename);
 			if (reverse) targetPath,sourcePath = sourcePath,targetPath;
 			if (!..fsys.move(tmpPath, targetPath) and !reverse) {
 				logger.printf("⚠️ 移动文件 %s 失败。", filename);
@@ -179,9 +187,9 @@ getXkjd6Dir = function(logger){
 
 /* 成功返回 argHeader，失败返回 null */
 getXkjd6ArgHeader = function(xkjd6Dir, logger){
-	var path = ..io.exist(..io.joinpath(xkjd6Dir, "xkjd6_arg.txt"));
+	const path = ..io.exist(..io.joinpath(xkjd6Dir, "xkjd6_arg.txt"));
 
-	var file = ..io.file(path, "r"); // 文本模式（t或者省略）下，读入一行时会移除回车符 \r，即每行统一由 \n 结尾；写入一行时会自动补回车符，即 \n 变成 \r\n
+	const file = ..io.file(path, "r");
 	if (!file) {
 		if (..config.isDebug) logger.print("⚠️ 无法打开 xkjd6_arg.txt，请检查文件是否存在。");
 		return null; 
@@ -190,7 +198,7 @@ getXkjd6ArgHeader = function(xkjd6Dir, logger){
 	var found = false;
 	for line in file.lines(){
 		line = ..string.fromto(line, 54936, 65001);
-		header = header ++ line ++ '\n';
+		header = header ++ line ++ '\r\n';
 		if (line=="[DATA]") {
 			found = true;
 			break;

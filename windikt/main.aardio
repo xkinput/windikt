@@ -2,13 +2,13 @@ import win.ui;
 /*DSG{{*/
 mainForm = win.form(text="问道（windikt）- 小小星空的键道码表更新程序";right=535;bottom=399)
 mainForm.add(
-btnAbout={cls="button";text='\uD83D\uDCAC 关于';left=368;top=16;right=440;bottom=48;dl=0.69;dr=0.18;dt=1;font=LOGFONT(h=-14);z=4};
-btnCheckApp={cls="button";text='\uD83D\uDD0D 检查程序更新';left=16;top=16;right=144;bottom=48;dl=1;dr=0.73;dt=1;font=LOGFONT(h=-14);z=7};
-btnConfig={cls="button";text='\u2699\uFE0F 设置';left=288;top=16;right=360;bottom=48;dl=0.54;dr=0.33;dt=1;font=LOGFONT(h=-14);z=3};
-btnQuit={cls="button";text='\u274C 退出';left=448;top=16;right=520;bottom=48;dl=0.84;dr=1;dt=1;font=LOGFONT(h=-14);z=5};
-btnUpdateDict={cls="button";text='\u2601\uFE0F 更新先行词库';left=152;top=16;right=280;bottom=48;dl=0.28;dr=0.48;dt=1;font=LOGFONT(h=-14);z=2};
-groupbox={cls="groupbox";text="运行记录";left=8;top=64;right=528;bottom=392;db=1;dl=1;dr=1;dt=1;edge=1;z=1};
-richedit={cls="richedit";left=16;top=88;right=520;bottom=384;db=1;dl=1;dr=1;dt=1;edge=1;link=1;multiline=1;vscroll=1;wrap=1;z=6}
+btnAbout={cls="button";text='\uD83D\uDCAC 关于';left=368;top=16;right=440;bottom=48;anchors={left=0.69;top=1;right=0.18};font=LOGFONT(h=-14);z=4};
+btnCheckApp={cls="button";text='\uD83D\uDD0D 更新程序';left=16;top=16;right=144;bottom=48;anchors={left=1;top=1;right=0.73};font=LOGFONT(h=-14);z=7};
+btnConfig={cls="button";text='\u2699\uFE0F 设置';left=288;top=16;right=360;bottom=48;anchors={left=0.54;top=1;right=0.33};font=LOGFONT(h=-14);z=3};
+btnQuit={cls="button";text='\u274C 退出';left=448;top=16;right=520;bottom=48;anchors={left=0.84;top=1;right=1};font=LOGFONT(h=-14);z=5};
+btnUpdateDict={cls="button";text='\u2601\uFE0F 更新词库';left=152;top=16;right=280;bottom=48;anchors={left=0.28;top=1;right=0.48};font=LOGFONT(h=-14);z=2};
+groupbox={cls="groupbox";text="运行记录";left=8;top=64;right=528;bottom=392;anchors={left=1;top=1;right=1;bottom=1};edge=1;z=1};
+richedit={cls="richedit";left=16;top=88;right=520;bottom=384;anchors={left=1;top=1;right=1;bottom=1};edge=1;link=1;multiline=1;vscroll=1;wrap=1;z=6}
 )
 /*}}*/
 
@@ -18,29 +18,30 @@ import win.ui.minmax;
 if (_STUDIO_INVOKED) import console;
 
 /* 更新码表的线程函数。中间过程信息输出到 logger；返回两个值：①tmpPaths（需清理的临时文件列表）, ②{id=当前已更新到本地的最新任务id, datetime=相应的日期}或 null（更新失败时） */
-var trdUpdateDict = function(logger){
+const trdUpdateDict = function(logger){
 	import mynet.keytao;
 	import dict;
 	import io;
+	import table;
 	import thread.works;
 	if (_STUDIO_INVOKED) {
 		import console;
 		console.open();
 	};
 	
-	var tmpPaths = [];
+	const tmpPaths = [];
 	
 	logger.text = "";
 	
 	logger.print("⚪ 收集本地词库信息……");
 	
-	var xkjd6Dir = dict.getXkjd6Dir(logger);
+	const xkjd6Dir = dict.getXkjd6Dir(logger);
 	if (!xkjd6Dir) {
 		logger.print("❌ 找不到本地码表目录！请检查设置里的「用户资料目录」是否正确。");
 		return tmpPaths, null;
 	}
 
-	var argHeader = dict.getXkjd6ArgHeader(xkjd6Dir, logger);
+	const argHeader = dict.getXkjd6ArgHeader(xkjd6Dir, logger);
 	if (!argHeader) {
 		logger.print("❌ 读取 xkjd6_arg.txt 头部信息失败！");
 		return tmpPaths, null;
@@ -49,7 +50,7 @@ var trdUpdateDict = function(logger){
 	logger.printf("本机先行词库的版本号：%s...，日期：%s", (config.lastKeytaoTask ? string.left(config.lastKeytaoTask.id,6) : "未知"), (config.lastKeytaoTask ? config.lastKeytaoTask.datetime : "未知"));
 
 	logger.print("⚪ 查询服务器最新任务信息……");
-	var serverKeytaoTask = mynet.keytao.getLatestTaskInfo(logger); // 可能为 null
+	const serverKeytaoTask = mynet.keytao.getLatestTaskInfo(logger); // 可能为 null
 	logger.printf("服务器最新任务：%s...，日期：%s", (serverKeytaoTask ? string.left(serverKeytaoTask.id,6) : "未知"), (serverKeytaoTask ? serverKeytaoTask.datetime : "未知"));
 	if (!serverKeytaoTask) {
 		logger.print("❌ 查询服务器最新任务信息失败！");
@@ -61,14 +62,14 @@ var trdUpdateDict = function(logger){
 	}
 
 	logger.print("⚪ 查询服务器词库信息……");
-	var countAll,countOf = mynet.keytao.getLatestDictInfo(logger); // countAll 可能为 null，countOf 可能为 {}
+	const countAll,countOf = mynet.keytao.getLatestDictInfo(logger); // countAll 可能为 null，countOf 可能为 {}
 	if (!countAll) {
 		logger.print("❌ 查询词库信息失败！");
 		return tmpPaths, null;
 	}
 
 	logger.printf("⚪ 下载词库，预估数据量：%d 字节", countAll*90);
-	var jsonPath = mynet.keytao.getLastestTaskData(countAll*90, logger); // 可能为 null
+	const jsonPath = mynet.keytao.getLastestTaskData(countAll*90, logger); // 可能为 null
 	if (!io.exist(jsonPath)) {
 		logger.print("❌ 下载词库失败！");
 		return tmpPaths, null; 
@@ -76,14 +77,14 @@ var trdUpdateDict = function(logger){
 	table.push(tmpPaths, jsonPath);
 
 	logger.print("⚪ 验证词库……");
-	var ok = dict.verify(jsonPath, countAll, logger); // 返回 true 或 null
+	const ok = dict.verify(jsonPath, countAll, logger); // 返回 true 或 null
 	if (!ok) {
 		logger.print("❌ 词库校验失败！");
 		return tmpPaths, null; 
 	}
 
 	logger.print("⚪ 分类词库……");
-	var jsonPaths = dict.classify(jsonPath, countOf, logger); // 形如 {Supplement=null;CSS="C:\xxx.txt";Single="C:\xxx.txt";Phrase="C:\xxx.txt"} 或 null 
+	const jsonPaths = dict.classify(jsonPath, countOf, logger); // 形如 {Supplement=null;CSS="C:\xxx.txt";Single="C:\xxx.txt";Phrase="C:\xxx.txt"} 或 null 
 	if (!jsonPaths or !jsonPaths.Supplement or !jsonPaths.CSS or !jsonPaths.Single or !jsonPaths.Phrase) {
 		logger.print("❌ 词库分类失败！");
 		return tmpPaths, null;
@@ -93,7 +94,7 @@ var trdUpdateDict = function(logger){
 	}
 
 	logger.print("⚪ 排序词库……");
-	var works = thread.works(2, function(jsonPath){
+	const works = thread.works(2, function(jsonPath){
 		import dict;
 		return dict.order(jsonPath);
 	});
@@ -110,24 +111,24 @@ var trdUpdateDict = function(logger){
 	} 
 
 	logger.print("⚪ 转换词库格式……");
-	var works = thread.works(2, function(args){
+	const works2 = thread.works(2, function(args){
 		import dict;
 		return dict.rimeToYong(args.path, args.logger);
 	});
 	for(dictType,path in jsonPaths){
-		works.push({path=path; logger=logger});
+		works2.push({path=path; logger=logger});
 	}
 	var successCount = 0;
-	works.waitClose(function(jsonPath){
+	works2.waitClose(function(jsonPath){
 		if (jsonPath) successCount++;
 	}, 60000);
 	if (successCount < 4) {
-		logger.print("❌ 词库转换失败！");
+		logger.printf("❌ 词库转换失败！（%s/4）", successCount);
 		return tmpPaths, null;
 	}
 
 	logger.print("⚪ 生成小小星空码表……");
-	var dictPaths = dict.generateXkjd6Dict(jsonPaths, argHeader, logger);
+	const dictPaths = dict.generateXkjd6Dict(jsonPaths, argHeader, logger);
 	if (!dictPaths) {
 		logger.print("❌ 生成码表失败！");
 		return tmpPaths, null;
@@ -137,13 +138,13 @@ var trdUpdateDict = function(logger){
 	}
 
 	logger.print("⚪ 替换旧码表……");
-	var ok = dict.replaceXkjd6Dict(dictPaths, xkjd6Dir, logger);
-	if (!ok) {
+	const ok2 = dict.replaceXkjd6Dict(dictPaths, xkjd6Dir, logger);
+	if (!ok2) {
 		logger.print("❌ 替换码表失败！");
 		return tmpPaths, null;
 	}
 
-	return tmpPaths, serverKeytaoTask; 
+	return tmpPaths, serverKeytaoTask;
 }
 
 mainForm.btnUpdateDict.oncommand = function(id,event){
@@ -152,7 +153,7 @@ mainForm.btnUpdateDict.oncommand = function(id,event){
 	mainForm.btnConfig.disabled = true;
 	
 
-	var tmpPaths,serverKeytaoTask = thread.invokeAndWait(trdUpdateDict, mainForm.richedit);
+	const tmpPaths,serverKeytaoTask = thread.invokeAndWait(trdUpdateDict, mainForm.richedit);
 	
 	if (tmpPaths) {
 		mainForm.richedit.printf("⚪ 清理 %s 个临时文件……", #tmpPaths);
@@ -187,18 +188,18 @@ mainForm.btnQuit.oncommand = function(id,event){
 }
 
 /* 返回两个值：①serverXxxkRelease 或 null, ②serverWindiktRelease 或 null*/
-var trdCheckAppUpdate = function(logger){
+const trdCheckAppUpdate = function(logger){
 	import mynet.releases;
 	if (_STUDIO_INVOKED) {
 		import console;
 		console.open();
 	};
 	
-	var serverXxxkRelease = mynet.releases.getLatestRelease("xxxk", logger);
+	const serverXxxkRelease = mynet.releases.getLatestRelease("xxxk", logger);
 	if (!serverXxxkRelease) {
 		logger.print("❌ 检查小小星空更新失败，请检查网络连接，并尝试更换高级设置中的“主程序更新记录地址”。");
 	}
-	var serverWindiktRelease = mynet.releases.getLatestRelease("windikt", logger);
+	const serverWindiktRelease = mynet.releases.getLatestRelease("windikt", logger);
 	if (!serverWindiktRelease) {
 		logger.print("❌ 检查 windikt 更新失败，请检查网络连接，并尝试更换高级设置中的“主程序更新记录地址”。");
 	}
@@ -216,15 +217,15 @@ mainForm.btnCheckApp.oncommand = function(id,event){
 	mainForm.richedit.print("⚪ 检查小小星空和 windikt 更新……");
 
 	/* 查询成功返回 {version=版本号, date=日期}，失败返回 null */
-	var localXxxkRelease = (function(){
-		var pathMenuIni = io.joinpath(config.xxxkUserDataDir, "/menu.ini");
+	const localXxxkRelease = (function(){
+		const pathMenuIni = io.joinpath(config.xxxkUserDataDir, "/menu.ini");
 		if (io.exist(pathMenuIni)) {
 			var version,date = string.match(string.load(pathMenuIni), "<exec=$MSG(>(.+?)-[Bb]uild(.+?)\)");
 			if (version) return {version=version, date=date}; 
 		}
 		
-		var reg = win.reg("HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Uninstall\xxxk", true);
-		var version,date = reg.queryValue("DisplayVersion"), reg.queryValue("VersionDate");
+		const reg = win.reg("HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Uninstall\xxxk", true);
+		const version,date = reg.queryValue("DisplayVersion"), reg.queryValue("VersionDate");
 		if (version) return {version="v"++version, date=date};
 	})();
 
@@ -232,18 +233,18 @@ mainForm.btnCheckApp.oncommand = function(id,event){
 	mainForm.richedit.printf("本机 windikt 的版本号：%s", config.windiktVersion:"未知");
 
 	/* ver2 较新返回 true，较旧返回 false，相等返回 null */
-	var version2IsNewer = function(ver1, ver2){
+	const version2IsNewer = function(ver1, ver2){
 		ver1 = string.split(ver1, ".", 4);
 		ver2 = string.split(ver2, ".", 4);
 		for(i=1,4,1){
-			var a = tonumber(string.match(ver1[i]:"", "\d+")):0;
-			var b = tonumber(string.match(ver2[i]:"", "\d+")):0;
+			const a = tonumber(string.match(ver1[i]:"", "\d+")):0;
+			const b = tonumber(string.match(ver2[i]:"", "\d+")):0;
 			if (a==b) continue;
 			return a<b;
 		}
 	}
 	
-	var serverXxxkRelease, serverWindiktRelease = thread.invokeAndWait(trdCheckAppUpdate, mainForm.richedit);
+	const serverXxxkRelease, serverWindiktRelease = thread.invokeAndWait(trdCheckAppUpdate, mainForm.richedit);
 	if (!serverXxxkRelease) {
 		mainForm.richedit.print("❌ 检查小小星空更新失败！"); 
 	} else {
@@ -266,7 +267,6 @@ mainForm.btnCheckApp.oncommand = function(id,event){
 			mainForm.richedit.print("✅ windikt 已是最新版本。");
 		}
 	}
-	mainForm.richedit.link=true; // 使下一句 printf 中的超链接生效
 	mainForm.richedit.printf("⚪ 手动升级下载地址： https://xxxk.ysepan.com https://xxxk.input.press");
 
 	mainForm.btnConfig.disabled = false;
@@ -275,7 +275,6 @@ mainForm.btnCheckApp.oncommand = function(id,event){
 }
 
 win.ui.minmax(mainForm, mainForm.width, mainForm.height);
-mainForm.richedit.langOptions = 2/*_IMF_AUTOFONT*/ // 防止 richedit.printf 导致 emoji符号乱码
 mainForm.show();
 
 return win.loopMessage();

@@ -9,9 +9,9 @@ namespace mynet.releases;
 /* 成功返回 {version=版本号, datetime=更新时间, body=更新说明}，失败返回 null */
 getLatestRelease = function(repo="xxxk", logger) {
 	..mynet.setProxy();
-	var url = ..config.releasesUrl;
-	var api = ..string.concat("/", repo, ".json");
-	var json = ..mynet.getJson(url, api, logger);
+	const url = ..config.releasesUrl;
+	const api = ..string.concat("/", repo, ".json");
+	const json = ..mynet.getJson(url, api, logger);
 	//var json = ..string.load("%Desktop%\xxxk.json");
 	//..string.save("%Desktop%\xxxk.json", json);
 	if (!json) return null;
@@ -28,12 +28,12 @@ getLatestRelease = function(repo="xxxk", logger) {
   ...
 ]
 	**/
-	var tb = ..JSON.tryParse(json);
+	const tb = ..JSON.tryParse(json);
 	if (!tb) {
 		if (..config.isDebug) logger.print("⚠️ 解析数据失败。可能是服务器的响应结构发生变化。");
 		return null;
 	}
-	var latestRelease = (function(){
+	const latestRelease = (function(){
 		for(i=1;10;1){
 			if (!tb[i]) break;
 			if (tb[i].name and !tb[i].draft) return tb[i]; 

@@ -53,7 +53,7 @@ winform.tooltipCtrl.addTool(winform.editProxy, '支持 http 或 socks 协议。\
 
 /* 浏览小小星空用户资料目录 */
 winform.btnPickXxxkUserDataDir.oncommand = function(id,event){
-	var dir = fsys.dlg.dir();
+	const dir = fsys.dlg.dir();
 	if (dir) winform.editXxxkUserDataDir.text = dir;
 }
 
@@ -69,26 +69,26 @@ winform.btnScanXxxkUserDataDir.oncommand = function(id,event){
 	/* %ProgramFiles(x86)% 只在 64 位系统有效，为 Program Files (x86)；
 	   %ProgramW6432% 只在 64 位系统有效，为 Program Files；
 	   %ProgramFiles% 在 64 位系统是 Program Files (x86)，在 32 位系统是 Program Files。*/
-	var pfEnvs = {"%ProgramFiles(x86)%", "%ProgramW6432%", "%ProgramFiles%"};
-	var pfDirs = table.map(pfEnvs, function(env){
-		var pfDir = fsys.environment.expand(env);
+	const pfEnvs = {"%ProgramFiles(x86)%", "%ProgramW6432%", "%ProgramFiles%"};
+	const pfDirs = table.map(pfEnvs, function(env){
+		const pfDir = fsys.environment.expand(env);
 		return (pfDir!==env ? pfDir : null); 
 	});
 	
 	// 寻找小小星空程序目录
-	var instDir = (function(){
+	const instDir = (function(){
 		// 在注册表里查找小小星空程序目录（aardio 是 32 位程序，SOFTWARE\Microsoft 会被自动重定向到 SOFTWARE\Wow6432Node\Microsoft）
-		var result = sys.reg.getValue("InstallLocation", "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\xxxk", 0x80000002/*_HKEY_LOCAL_MACHINE*/);
+		const result = sys.reg.getValue("InstallLocation", "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\xxxk", 0x80000002/*_HKEY_LOCAL_MACHINE*/);
 		if (result) return result;
 		// 如果注册表找不到，尝试通过 Program Files 目录查找
 		for(k,pfDir in pfDirs){
-			var instDir = io.joinpath(pfDir, "xxxk");
+			const instDir = io.joinpath(pfDir, "xxxk");
 			if (io.exist(instDir)) return instDir;
 		}
 	})();
 	
 	// 寻找用户资料目录
-	var dictDir = (function(instDir){
+	const dictDir = (function(instDir){
 		if (!instDir) return;
 		for(k,pfDir in pfDirs){
 			if (fsys.path.ischild(pfDir, instDir)) {

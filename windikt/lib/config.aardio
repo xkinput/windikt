@@ -21,7 +21,7 @@ if (!config.keytaoApiKey) config.keytaoApiKey="kt_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 if (config.isDebug==null) config.isDebug=true;
 if (!config.keytaoUrl) config.keytaoUrl="https://keytao.rea.ink";
 if (!config.releasesUrl) config.releasesUrl="https://releases.input.press";
-config.windiktVersion="v0.0.4";
+config.windiktVersion="v0.0.5";
 
 /**intellisense(config)
 __appName = 应用程序名
